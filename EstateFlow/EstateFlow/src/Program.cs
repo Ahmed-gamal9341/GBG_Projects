@@ -68,7 +68,7 @@ namespace EstateFlow.src
                 switch (choice)
                 {
                     case 1:
-                        userManager.DisplayUsers();
+                        UserConsoleDisplay.Display(userManager.Users);
                         string userId = ConsoleInput.ReadText("Enter your User ID: ");
                         if (string.IsNullOrWhiteSpace(userId))
                         {
