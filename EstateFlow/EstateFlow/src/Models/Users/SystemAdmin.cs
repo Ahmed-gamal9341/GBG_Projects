@@ -25,9 +25,6 @@ namespace EstateFlow.src.Models.Users
             return "System Admin";
         }
 
-        public override void Suspend()
-        {
-            throw new InvalidOperationException("The system admin account cannot be suspended.");
-        }
+        public override bool CanBeSuspended => false;
     }
 }
