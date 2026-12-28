@@ -1,7 +1,7 @@
+using EstateFlow.src.Interfaces;
 using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
-using EstateFlow.src.Services.Interfaces;
 
 namespace EstateFlow.src.Services
 {

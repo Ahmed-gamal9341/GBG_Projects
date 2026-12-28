@@ -1,6 +1,6 @@
 using EstateFlow.src.Models.Properties;
 
-namespace EstateFlow.src.Services.Interfaces
+namespace EstateFlow.src.Interfaces
 {
     public interface IPropertyRepository
     {
