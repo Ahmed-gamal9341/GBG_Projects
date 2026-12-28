@@ -49,23 +49,20 @@ namespace EstateFlow.src.Services
                 throw new ArgumentOutOfRangeException(nameof(amountSpent), "Amount spent must be between zero and the total cost.");
         }
 
-        public void Remove(string id)
+        public void Remove(string id, User actor)
         {
+            ArgumentNullException.ThrowIfNull(actor);
+            if (!actor.HasPermission(UserPermission.ManageOwnProperties) &&
+                !actor.HasPermission(UserPermission.ManageAllProperties))
+            {
+                throw new UnauthorizedAccessException("This account cannot remove properties.");
+            }
+
             Property? property = FindById(id);
             if (property == null)
                 throw new InvalidOperationException("Property was not found.");
 
             _properties.Remove(property);
-        }
-
-        public Property? Find(string idOrKeyword)
-        {
-            if (string.IsNullOrWhiteSpace(idOrKeyword))
-                throw new ArgumentException("Enter a property ID, name, or keyword.", nameof(idOrKeyword));
-
-            string query = idOrKeyword.Trim();
-            return FindById(query) ?? _properties.FirstOrDefault(property =>
-                property.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
 
         public Property? FindById(string id)
