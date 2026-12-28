@@ -50,13 +50,18 @@ namespace EstateFlow.src.Models.Users
             return Permissions.Contains(permission);
         }
 
+        public virtual bool CanBeSuspended => true;
+
         public virtual void Activate()
         {
             _status = UserStatus.Active;
         }
 
-        public virtual void Suspend()
+        public void Suspend()
         {
+            if (!CanBeSuspended)
+                throw new InvalidOperationException($"The {GetRoleName()} account cannot be suspended.");
+
             _status = UserStatus.Suspended;
         }
 
