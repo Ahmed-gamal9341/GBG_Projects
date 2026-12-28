@@ -20,7 +20,6 @@ namespace EstateFlow.src.Services
         private void Add(Property property)
         {
             ArgumentNullException.ThrowIfNull(property);
-            ValidateFinancials(property.TotalCost, property.AmountSpent);
             if (!Enum.IsDefined(property.Status))
                 throw new ArgumentOutOfRangeException(nameof(property), "Property status is invalid.");
             if (_properties.Any(existing => string.Equals(existing.Id, property.Id, StringComparison.OrdinalIgnoreCase)))
@@ -39,14 +38,6 @@ namespace EstateFlow.src.Services
             }
 
             Add(property);
-        }
-
-        public void ValidateFinancials(decimal totalCost, decimal amountSpent)
-        {
-            if (totalCost <= 0)
-                throw new ArgumentOutOfRangeException(nameof(totalCost), "Total cost must be greater than zero.");
-            if (amountSpent < 0 || amountSpent > totalCost)
-                throw new ArgumentOutOfRangeException(nameof(amountSpent), "Amount spent must be between zero and the total cost.");
         }
 
         public void Remove(string id)

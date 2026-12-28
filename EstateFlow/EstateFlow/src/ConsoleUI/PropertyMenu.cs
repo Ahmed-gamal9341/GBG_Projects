@@ -180,7 +180,7 @@ namespace EstateFlow.src.ConsoleUI
             }
             try
             {
-                _manager.ValidateFinancials(totalCost, 0);
+                Property.ValidateFinancials(totalCost, 0);
             }
             catch (ArgumentOutOfRangeException ex)
             {
@@ -195,7 +195,7 @@ namespace EstateFlow.src.ConsoleUI
             }
             try
             {
-                _manager.ValidateFinancials(totalCost, amountSpent);
+                Property.ValidateFinancials(totalCost, amountSpent);
             }
             catch (ArgumentOutOfRangeException ex)
             {

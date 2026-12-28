@@ -43,6 +43,7 @@ namespace EstateFlow.src.Models.Properties
                 throw new ArgumentException("Real estate developer is required.", nameof(developer));
             if (string.IsNullOrWhiteSpace(description))
                 throw new ArgumentException("Description is required.", nameof(description));
+            ValidateFinancials(totalCost, amountSpent);
 
             _id = id.Trim();
             _name = name.Trim();
@@ -52,6 +53,14 @@ namespace EstateFlow.src.Models.Properties
             _developer = developer.Trim();
             _description = description.Trim();
             _status = status;
+        }
+
+        public static void ValidateFinancials(decimal totalCost, decimal amountSpent)
+        {
+            if (totalCost <= 0)
+                throw new ArgumentOutOfRangeException(nameof(totalCost), "Total cost must be greater than zero.");
+            if (amountSpent < 0 || amountSpent > totalCost)
+                throw new ArgumentOutOfRangeException(nameof(amountSpent), "Amount spent must be between zero and the total cost.");
         }
 
         public abstract string GetPropertyType();
