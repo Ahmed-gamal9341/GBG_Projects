@@ -104,7 +104,7 @@ namespace EstateFlow.src.ConsoleUI
                             AddProperty();
                             break;
                         case MenuAction.ViewAll:
-                            _manager.Display();
+                            PropertyConsoleDisplay.Display(_manager.Properties);
                             break;
                         case MenuAction.Search:
                             SearchProperties();
@@ -113,10 +113,10 @@ namespace EstateFlow.src.ConsoleUI
                             BuyProperty();
                             break;
                         case MenuAction.ViewAvailable:
-                            _manager.DisplayAvailable();
+                            PropertyConsoleDisplay.Display(_manager.GetAvailable());
                             break;
                         case MenuAction.ViewSold:
-                            _manager.DisplaySold();
+                            PropertyConsoleDisplay.Display(_manager.GetSold());
                             break;
                         case MenuAction.RestoreSold:
                             RestoreSoldProperty();

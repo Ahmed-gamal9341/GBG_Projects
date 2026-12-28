@@ -33,24 +33,5 @@ namespace EstateFlow.src.Services
 
             return _users.FirstOrDefault(u => string.Equals(u.UserId, userId, StringComparison.OrdinalIgnoreCase));
         }
-
-        //public void DisplayUsers()
-        //{
-        //    if (_users.Count == 0)
-        //    {
-        //        Console.WriteLine("No users found.");
-        //        return;
-        //    }
-
-        //    foreach (User user in _users)
-        //    {
-        //        Console.WriteLine("----------------------------");
-        //        Console.WriteLine($"ID: {user.UserId}");
-        //        Console.WriteLine($"Name: {user.FullName}");
-        //        Console.WriteLine($"Role: {user.GetRoleName()}");
-        //        Console.WriteLine($"Status: {user.Status}");
-        //    }
-        //    Console.WriteLine("----------------------------");
-        //}
     }
 }

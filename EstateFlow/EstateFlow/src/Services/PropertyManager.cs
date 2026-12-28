@@ -126,19 +126,20 @@ namespace EstateFlow.src.Services
             MarkSold(property);
         }
 
-        public void Display()
+        public IReadOnlyList<Property> GetAvailable()
         {
-            PropertyConsoleDisplay.Display(_properties);
+            return _properties
+                .Where(p => p.Status == PropertyStatus.Available)
+                .ToList()
+                .AsReadOnly();
         }
 
-        public void DisplayAvailable()
+        public IReadOnlyList<Property> GetSold()
         {
-            PropertyConsoleDisplay.Display(_properties.Where(property => property.Status == PropertyStatus.Available));
-        }
-
-        public void DisplaySold()
-        {
-            PropertyConsoleDisplay.Display(_properties.Where(property => property.Status == PropertyStatus.Sold));
+            return _properties
+                .Where(p => p.Status == PropertyStatus.Sold)
+                .ToList()
+                .AsReadOnly();
         }
 
         public bool SaveAll(List<Property> properties, string path)
@@ -146,9 +147,11 @@ namespace EstateFlow.src.Services
             return _propertyRepository.SaveAll(properties, path);
         }
 
-        public void LoadAll(string path)
+        public IReadOnlyList<string> LoadAll(string path)
         {
             _properties.Clear();
+            List<string> warnings = new();
+
             foreach (Property property in _propertyRepository.LoadAll(path))
             {
                 try
@@ -157,9 +160,11 @@ namespace EstateFlow.src.Services
                 }
                 catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
                 {
-                    Console.WriteLine($"Skipped invalid property data: {ex.Message}");
+                    warnings.Add($"Skipped invalid property data: {ex.Message}");
                 }
             }
+
+            return warnings.AsReadOnly();
         }
 
         private static void EnsureCanBuy(User buyer)

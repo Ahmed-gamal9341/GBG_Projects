@@ -19,7 +19,11 @@ namespace EstateFlow.src
                 UserManager userManager = CreateUserManager();
                 IPropertyRepository propertyRepository = new PropertyCsvRepository();
                 PropertyManager propertyManager = new(propertyRepository);
-                propertyManager.LoadAll(PropertiesFilePath);
+
+                foreach (string warning in propertyManager.LoadAll(PropertiesFilePath))
+                {
+                    Console.WriteLine(warning);
+                }
 
                 while (true)
                 {
