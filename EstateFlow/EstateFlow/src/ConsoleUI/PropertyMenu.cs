@@ -205,6 +205,14 @@ namespace EstateFlow.src.ConsoleUI
 
             string developer = ConsoleInput.ReadText("Real estate developer: ").Trim();
             string description = ConsoleInput.ReadText("Description: ").Trim();
+            PropertyType propertyType = (PropertyType)typeChoice;
+            string featureName = PropertyFactory.GetFeatureName(propertyType);
+            if (!ConsoleInput.TryReadAmount($"{featureName}: ", out decimal feature))
+            {
+                Console.WriteLine($"{featureName} must be a valid number. No property was added.");
+                return;
+            }
+
             PropertyDetails details = new()
             {
                 Id = id,
@@ -215,7 +223,7 @@ namespace EstateFlow.src.ConsoleUI
                 Developer = developer,
                 Description = description
             };
-            Property property = PropertyFactory.Create((PropertyType)typeChoice, details);
+            Property property = PropertyFactory.Create(propertyType, details, feature);
 
             _manager.Add(property, _currentUser);
             SaveChanges("Property added. Its availability is Available.");

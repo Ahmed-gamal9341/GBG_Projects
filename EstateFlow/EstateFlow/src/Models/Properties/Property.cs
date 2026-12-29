@@ -51,6 +51,14 @@ namespace EstateFlow.src.Models.Properties
         }
 
         public abstract string GetPropertyType();
+        public abstract string GetFeatureName();
+        public abstract decimal GetFeatureValue();
+
+        protected static void EnsureNotNegative(decimal value, string featureName)
+        {
+            if (value < 0)
+                throw new ArgumentException($"{featureName} cannot be negative.");
+        }
 
         internal void SetStatus(PropertyStatus status)
         {

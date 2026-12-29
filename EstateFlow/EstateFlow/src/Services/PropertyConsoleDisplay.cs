@@ -19,6 +19,7 @@ namespace EstateFlow.src.Services
                 Console.WriteLine("----------------------------------------");
                 Console.WriteLine($"ID: {property.Id}");
                 Console.WriteLine($"Type: {property.GetPropertyType()}");
+                Console.WriteLine($"{property.GetFeatureName()}: {property.GetFeatureValue().ToString("0.##", CultureInfo.InvariantCulture)}");
                 Console.WriteLine($"Name: {property.Name}");
                 Console.WriteLine($"Address: {property.Address}");
                 Console.WriteLine($"Total cost: {property.TotalCost.ToString("F2", CultureInfo.InvariantCulture)}");

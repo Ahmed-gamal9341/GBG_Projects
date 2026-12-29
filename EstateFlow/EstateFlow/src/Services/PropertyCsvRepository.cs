@@ -35,7 +35,8 @@ namespace EstateFlow.src.Services
                             property.Remaining.ToString(CultureInfo.InvariantCulture),
                             property.Developer,
                             property.Status.ToString(),
-                            property.Description
+                            property.Description,
+                            property.GetFeatureValue().ToString(CultureInfo.InvariantCulture)
                         };
                         writer.WriteLine(string.Join(",", columns.Select(EscapeCsv)));
                     }
@@ -128,8 +129,8 @@ namespace EstateFlow.src.Services
 
         private static Property ParseProperty(IReadOnlyList<string> columns)
         {
-            if (columns.Count != 10)
-                throw new FormatException("Expected ten comma-separated fields.");
+            if (columns.Count != 11)
+                throw new FormatException("Expected eleven comma-separated fields.");
 
             string id = columns[0];
             string type = columns[1];
@@ -143,6 +144,7 @@ namespace EstateFlow.src.Services
             string developer = columns[7];
             if (!Enum.TryParse(columns[8], true, out PropertyStatus status) || !Enum.IsDefined(status))
                 throw new FormatException("Availability value is invalid.");
+            decimal feature = decimal.Parse(columns[10], NumberStyles.Number, CultureInfo.InvariantCulture);
 
             PropertyDetails details = new()
             {
@@ -156,7 +158,7 @@ namespace EstateFlow.src.Services
                 Status = status
             };
 
-            return PropertyFactory.CreateFromName(type, details);
+            return PropertyFactory.CreateFromName(type, details, feature);
         }
 
         private static string EscapeCsv(string value)
