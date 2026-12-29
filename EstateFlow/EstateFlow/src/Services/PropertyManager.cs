@@ -1,4 +1,5 @@
 using EstateFlow.src.Interfaces;
+using EstateFlow.src.Models;
 using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
@@ -8,6 +9,9 @@ namespace EstateFlow.src.Services
     public class PropertyManager
     {
         private readonly List<Property> _properties = new();
+        private readonly List<Purchase> _purchases = new();
+        public IReadOnlyList<Purchase> Purchases => _purchases.AsReadOnly();
+
         private readonly IPropertyRepository _propertyRepository;
 
         public PropertyManager(IPropertyRepository propertyRepository)
@@ -112,14 +116,22 @@ namespace EstateFlow.src.Services
             property.SetStatus(PropertyStatus.Available);
         }
 
-        public void BuyById(string id, User buyer)
+        public Purchase BuyById(string id, User buyer)
         {
             EnsureCanBuy(buyer);
+            if (buyer is not Buyer buyerAccount)
+                throw new UnauthorizedAccessException("Only a Buyer account can purchase a property.");
+
             Property? property = FindById(id);
             if (property == null)
                 throw new InvalidOperationException("Property was not found.");
 
             MarkSold(property);
+
+            Purchase purchase = new(property, buyerAccount, DateTime.UtcNow);
+            buyerAccount.AddPurchase(purchase);
+            _purchases.Add(purchase);
+            return purchase;
         }
 
         public IReadOnlyList<Property> GetAvailable()
