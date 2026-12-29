@@ -44,13 +44,28 @@ namespace EstateFlow.src.ConsoleUI
 
             while (flow == MenuFlow.Continue)
             {
+                ConsoleMenuHelper.ClearScreen();
                 ConsoleMenuHelper.PrintHeader("Property Menu");
+                Console.WriteLine($"Logged in as: {_currentUser.FullName} ({_currentUser.GetRoleName()})\n");
                 ConsoleMenuHelper.PrintNumberedOptions(menuActions.Select(GetMenuLabel).ToList());
 
                 if (!TryReadMenuChoice(menuActions.Count, out int choice))
+                {
+                    ConsoleMenuHelper.Pause();
                     continue;
+                }
 
-                flow = ExecuteActionSafely(menuActions[choice - 1]);
+                MenuAction selectedAction = menuActions[choice - 1];
+                if (selectedAction != MenuAction.Logout && selectedAction != MenuAction.Exit)
+                {
+                    ConsoleMenuHelper.ClearScreen();
+                    ConsoleMenuHelper.PrintHeader(GetMenuLabel(selectedAction));
+                }
+
+                flow = ExecuteActionSafely(selectedAction);
+
+                if (flow == MenuFlow.Continue)
+                    ConsoleMenuHelper.Pause();
             }
 
             return flow == MenuFlow.Logout;
@@ -237,6 +252,16 @@ namespace EstateFlow.src.ConsoleUI
 
         private void BuyProperty()
         {
+            IReadOnlyList<Property> availableProperties = _manager.GetAvailable();
+            if (availableProperties.Count == 0)
+            {
+                Console.WriteLine("No available properties to buy right now.");
+                return;
+            }
+
+            PropertyConsoleDisplay.Display(availableProperties);
+            Console.WriteLine();
+
             string propertyName = ConsoleInput.ReadText("Enter the property name to buy: ").Trim();
             IReadOnlyList<Property> matches = _manager.FindByExactName(propertyName);
             if (matches.Count == 0)
@@ -256,6 +281,16 @@ namespace EstateFlow.src.ConsoleUI
 
         private void RestoreSoldProperty()
         {
+            IReadOnlyList<Property> soldProperties = _manager.GetSold();
+            if (soldProperties.Count == 0)
+            {
+                Console.WriteLine("No sold properties to restore.");
+                return;
+            }
+
+            PropertyConsoleDisplay.Display(soldProperties);
+            Console.WriteLine();
+
             string id = ConsoleInput.ReadText("Enter the sold property ID to restore: ");
             _manager.RestoreSoldProperty(id, _currentUser);
             SaveChanges("Property is Available again.");

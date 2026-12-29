@@ -13,22 +13,25 @@ namespace EstateFlow.src.ConsoleUI
         public static void Display(IEnumerable<User> users)
         {
             List<User> userList = users.ToList();
-
+            
             if (userList.Count == 0)
             {
                 Console.WriteLine("No users found.");
                 return;
             }
 
-            foreach (User user in userList)
+            string[] headers = { "ID", "Name", "Role", "Status" };
+            int[] maxWidths = { 8, 24, 18, 12 };
+
+            IEnumerable<string[]> rows = userList.Select(u => new[]
             {
-                ConsoleMenuHelper.PrintDivider();
-                Console.WriteLine($"ID: {user.UserId}");
-                Console.WriteLine($"Name: {user.FullName}");
-                Console.WriteLine($"Role: {user.GetRoleName()}");
-                Console.WriteLine($"Status: {user.Status}");
-            }
-            ConsoleMenuHelper.PrintDivider();
+                u.UserId,
+                u.FullName,
+                u.GetRoleName(),
+                u.Status.ToString()
+            });
+
+            ConsoleMenuHelper.PrintTable(headers, rows, maxWidths);
         }
     }
 }

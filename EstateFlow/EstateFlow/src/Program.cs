@@ -2,6 +2,7 @@ using EstateFlow.src.ConsoleUI;
 using EstateFlow.src.Interfaces;
 using EstateFlow.src.Models.Users;
 using EstateFlow.src.Services;
+using EstateFlow.src.Shared;
 
 namespace EstateFlow.src
 {
@@ -16,9 +17,14 @@ namespace EstateFlow.src
                 IPropertyRepository propertyRepository = new PropertyCsvRepository(propertiesFilePath);
                 PropertyManager propertyManager = new(propertyRepository);
 
-                foreach (string warning in propertyManager.LoadAll())
+                IReadOnlyList<string> loadWarnings = propertyManager.LoadAll();
+                if (loadWarnings.Count > 0)
                 {
-                    Console.WriteLine(warning);
+                    foreach (string warning in loadWarnings)
+                    {
+                        Console.WriteLine(warning);
+                    }
+                    ConsoleMenuHelper.Pause();
                 }
 
                 AccountMenu accountMenu = new(userManager);
