@@ -11,6 +11,8 @@ namespace EstateFlow.src.Models.Users
                 UserPermission.PurchaseProperties
             });
 
+        private Buyer() { }
+
         public Buyer(string userId, string fullName) : base(userId, fullName)
         {
         }

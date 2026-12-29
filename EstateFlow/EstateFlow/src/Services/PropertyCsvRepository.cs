@@ -144,7 +144,19 @@ namespace EstateFlow.src.Services
             if (!Enum.TryParse(columns[8], true, out PropertyStatus status) || !Enum.IsDefined(status))
                 throw new FormatException("Availability value is invalid.");
 
-            return PropertyFactory.CreateFromName(type, id, name, address, totalCost, amountSpent, developer, columns[9], status);
+            PropertyDetails details = new()
+            {
+                Id = id,
+                Name = name,
+                Address = address,
+                TotalCost = totalCost,
+                AmountSpent = amountSpent,
+                Developer = developer,
+                Description = columns[9],
+                Status = status
+            };
+
+            return PropertyFactory.CreateFromName(type, details);
         }
 
         private static string EscapeCsv(string value)

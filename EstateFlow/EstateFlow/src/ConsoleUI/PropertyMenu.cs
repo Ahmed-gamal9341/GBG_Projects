@@ -205,8 +205,17 @@ namespace EstateFlow.src.ConsoleUI
 
             string developer = ConsoleInput.ReadText("Real estate developer: ").Trim();
             string description = ConsoleInput.ReadText("Description: ").Trim();
-            Property property = PropertyFactory.Create(
-                (PropertyType)typeChoice, id, name, address, totalCost, amountSpent, developer, description);
+            PropertyDetails details = new()
+            {
+                Id = id,
+                Name = name,
+                Address = address,
+                TotalCost = totalCost,
+                AmountSpent = amountSpent,
+                Developer = developer,
+                Description = description
+            };
+            Property property = PropertyFactory.Create((PropertyType)typeChoice, details);
 
             _manager.Add(property, _currentUser);
             SaveChanges("Property added. Its availability is Available.");
