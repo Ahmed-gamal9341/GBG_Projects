@@ -1,4 +1,5 @@
 using EstateFlow.src.Interfaces;
+using EstateFlow.src.Models;
 using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
@@ -8,6 +9,9 @@ namespace EstateFlow.src.Services
     public class PropertyManager
     {
         private readonly List<Property> _properties = new();
+        private readonly List<Purchase> _purchases = new();
+        public IReadOnlyList<Purchase> Purchases => _purchases.AsReadOnly();
+
         private readonly IPropertyRepository _propertyRepository;
 
         public PropertyManager(IPropertyRepository propertyRepository)
@@ -40,23 +44,28 @@ namespace EstateFlow.src.Services
             Add(property);
         }
 
-        public void Remove(string id)
+        public void ValidateFinancials(decimal totalCost, decimal amountSpent)
         {
+            if (totalCost <= 0)
+                throw new ArgumentOutOfRangeException(nameof(totalCost), "Total cost must be greater than zero.");
+            if (amountSpent < 0 || amountSpent > totalCost)
+                throw new ArgumentOutOfRangeException(nameof(amountSpent), "Amount spent must be between zero and the total cost.");
+        }
+
+        public void Remove(string id, User actor)
+        {
+            ArgumentNullException.ThrowIfNull(actor);
+            if (!actor.HasPermission(UserPermission.ManageOwnProperties) &&
+                !actor.HasPermission(UserPermission.ManageAllProperties))
+            {
+                throw new UnauthorizedAccessException("This account cannot remove properties.");
+            }
+
             Property? property = FindById(id);
             if (property == null)
                 throw new InvalidOperationException("Property was not found.");
 
             _properties.Remove(property);
-        }
-
-        public Property? Find(string idOrKeyword)
-        {
-            if (string.IsNullOrWhiteSpace(idOrKeyword))
-                throw new ArgumentException("Enter a property ID, name, or keyword.", nameof(idOrKeyword));
-
-            string query = idOrKeyword.Trim();
-            return FindById(query) ?? _properties.FirstOrDefault(property =>
-                property.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
 
         public Property? FindById(string id)
@@ -107,40 +116,51 @@ namespace EstateFlow.src.Services
             property.SetStatus(PropertyStatus.Available);
         }
 
-        public void BuyById(string id, User buyer)
+        public Purchase BuyById(string id, User buyer)
         {
             EnsureCanBuy(buyer);
+            if (buyer is not Buyer buyerAccount)
+                throw new UnauthorizedAccessException("Only a Buyer account can purchase a property.");
+
             Property? property = FindById(id);
             if (property == null)
                 throw new InvalidOperationException("Property was not found.");
 
             MarkSold(property);
+
+            Purchase purchase = new(property, buyerAccount, DateTime.UtcNow);
+            buyerAccount.AddPurchase(purchase);
+            _purchases.Add(purchase);
+            return purchase;
         }
 
-        public void Display()
+        public IReadOnlyList<Property> GetAvailable()
         {
-            PropertyConsoleDisplay.Display(_properties);
+            return _properties
+                .Where(p => p.Status == PropertyStatus.Available)
+                .ToList()
+                .AsReadOnly();
         }
 
-        public void DisplayAvailable()
+        public IReadOnlyList<Property> GetSold()
         {
-            PropertyConsoleDisplay.Display(_properties.Where(property => property.Status == PropertyStatus.Available));
+            return _properties
+                .Where(p => p.Status == PropertyStatus.Sold)
+                .ToList()
+                .AsReadOnly();
         }
 
-        public void DisplaySold()
+        public bool SaveChanges()
         {
-            PropertyConsoleDisplay.Display(_properties.Where(property => property.Status == PropertyStatus.Sold));
+            return _propertyRepository.SaveAll(_properties);
         }
 
-        public bool SaveAll(List<Property> properties, string path)
-        {
-            return _propertyRepository.SaveAll(properties, path);
-        }
-
-        public void LoadAll(string path)
+        public IReadOnlyList<string> LoadAll()
         {
             _properties.Clear();
-            foreach (Property property in _propertyRepository.LoadAll(path))
+            List<string> warnings = new();
+
+            foreach (Property property in _propertyRepository.LoadAll())
             {
                 try
                 {
@@ -148,9 +168,11 @@ namespace EstateFlow.src.Services
                 }
                 catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
                 {
-                    Console.WriteLine($"Skipped invalid property data: {ex.Message}");
+                    warnings.Add($"Skipped invalid property data: {ex.Message}");
                 }
             }
+
+            return warnings.AsReadOnly();
         }
 
         private static void EnsureCanBuy(User buyer)

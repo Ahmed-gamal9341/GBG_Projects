@@ -4,7 +4,7 @@ namespace EstateFlow.src.Interfaces
 {
     public interface IPropertyRepository
     {
-        bool SaveAll(List<Property> properties, string path);
-        List<Property> LoadAll(string path);
+        bool SaveAll(List<Property> properties);
+        List<Property> LoadAll(); 
     }
 }

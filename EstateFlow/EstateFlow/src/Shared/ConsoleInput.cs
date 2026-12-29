@@ -1,8 +1,8 @@
 using System.Globalization;
 
-namespace EstateFlow.src.ConsoleUI
+namespace EstateFlow.src.Shared
 {
-    internal static class ConsoleInput
+    public static class ConsoleInput
     {
         public static bool TryReadAmount(string prompt, out decimal amount)
         {

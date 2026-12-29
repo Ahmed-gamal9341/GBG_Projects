@@ -3,6 +3,7 @@ using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
 using EstateFlow.src.Services;
+using EstateFlow.src.Shared;
 
 namespace EstateFlow.src.ConsoleUI
 {
@@ -21,127 +22,147 @@ namespace EstateFlow.src.ConsoleUI
             Exit
         }
 
+        private enum MenuFlow
+        {
+            Continue,
+            Logout,
+            Exit
+        }
+
         private readonly PropertyManager _manager;
         private readonly User _currentUser;
-        private readonly string _propertiesFilePath;
 
-        public PropertyMenu(PropertyManager manager, User currentUser, string propertiesFilePath)
+        public PropertyMenu(PropertyManager manager, User currentUser)
         {
             _manager = manager ?? throw new ArgumentNullException(nameof(manager));
             _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-            _propertiesFilePath = propertiesFilePath ?? throw new ArgumentNullException(nameof(propertiesFilePath));
         }
 
         public bool Run()
         {
-            bool canBrowseProperties = _currentUser.HasPermission(UserPermission.BrowseProperties);
-            bool canAddProperties = _currentUser.HasPermission(UserPermission.ManageOwnProperties) ||
+            List<MenuAction> menuActions = BuildMenuActions();
+            MenuFlow flow = MenuFlow.Continue;
+
+            while (flow == MenuFlow.Continue)
+            {
+                ConsoleMenuHelper.ClearScreen();
+                ConsoleMenuHelper.PrintHeader("Property Menu");
+                Console.WriteLine($"Logged in as: {_currentUser.FullName} ({_currentUser.GetRoleName()})\n");
+                ConsoleMenuHelper.PrintNumberedOptions(menuActions.Select(GetMenuLabel).ToList());
+
+                if (!TryReadMenuChoice(menuActions.Count, out int choice))
+                {
+                    ConsoleMenuHelper.Pause();
+                    continue;
+                }
+
+                MenuAction selectedAction = menuActions[choice - 1];
+                if (selectedAction != MenuAction.Logout && selectedAction != MenuAction.Exit)
+                {
+                    ConsoleMenuHelper.ClearScreen();
+                    ConsoleMenuHelper.PrintHeader(GetMenuLabel(selectedAction));
+                }
+
+                flow = ExecuteActionSafely(selectedAction);
+
+                if (flow == MenuFlow.Continue)
+                    ConsoleMenuHelper.Pause();
+            }
+
+            return flow == MenuFlow.Logout;
+        }
+
+        private List<MenuAction> BuildMenuActions()
+        {
+            bool canBrowse = _currentUser.HasPermission(UserPermission.BrowseProperties);
+            bool canAdd = _currentUser.HasPermission(UserPermission.ManageOwnProperties) ||
                 _currentUser.HasPermission(UserPermission.ManageAllProperties);
-            bool canBuyProperties = _currentUser.HasPermission(UserPermission.PurchaseProperties);
-            bool canManageAllProperties = _currentUser.HasPermission(UserPermission.ManageAllProperties);
-            List<MenuAction> menuActions = new();
-            if (canAddProperties)
-                menuActions.Add(MenuAction.AddProperty);
-            if (canBrowseProperties)
+            bool canBuy = _currentUser.HasPermission(UserPermission.PurchaseProperties);
+            bool canManageAll = _currentUser.HasPermission(UserPermission.ManageAllProperties);
+
+            List<MenuAction> actions = new();
+            if (canAdd)
+                actions.Add(MenuAction.AddProperty);
+            if (canBrowse)
             {
-                menuActions.Add(MenuAction.ViewAll);
-                menuActions.Add(MenuAction.Search);
+                actions.Add(MenuAction.ViewAll);
+                actions.Add(MenuAction.Search);
             }
-            if (canBuyProperties)
-                menuActions.Add(MenuAction.Buy);
-            if (canBrowseProperties)
-                menuActions.Add(MenuAction.ViewAvailable);
-            if (canManageAllProperties)
+            if (canBuy)
+                actions.Add(MenuAction.Buy);
+            if (canBrowse)
+                actions.Add(MenuAction.ViewAvailable);
+            if (canManageAll)
             {
-                menuActions.Add(MenuAction.ViewSold);
-                menuActions.Add(MenuAction.RestoreSold);
+                actions.Add(MenuAction.ViewSold);
+                actions.Add(MenuAction.RestoreSold);
             }
-            menuActions.Add(MenuAction.Logout);
-            menuActions.Add(MenuAction.Exit);
+            actions.Add(MenuAction.Logout);
+            actions.Add(MenuAction.Exit);
 
-            bool exitRequested = false;
-            bool logoutRequested = false;
-            do
+            return actions;
+        }
+
+        private static bool TryReadMenuChoice(int maxOption, out int choice)
+        {
+            if (ConsoleInput.TryReadNumber("Enter your choice: ", out choice) &&
+                choice >= 1 && choice <= maxOption)
             {
-                Console.WriteLine("\n================================");
-                Console.WriteLine("          Property Menu");
-                Console.WriteLine("================================");
-                for (int index = 0; index < menuActions.Count; index++)
-                    Console.WriteLine($"{index + 1}. {GetMenuLabel(menuActions[index])}");
-                if (canBuyProperties)
-                    Console.WriteLine("You can also type 'I want to buy <property name>'.");
+                return true;
+            }
 
-                string menuInput = ConsoleInput.ReadText("Enter your choice: ");
-                if (canBuyProperties && menuInput.StartsWith("I want to buy ", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        string propertyName = menuInput["I want to buy ".Length..].Trim();
-                        BuyProperty(propertyName);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Could not complete the purchase: {ex.Message}");
-                    }
-                    continue;
-                }
-                if (menuInput.StartsWith("I want to buy ", StringComparison.OrdinalIgnoreCase))
-                {
-                    Console.WriteLine("Purchases can only be made from a Buyer account.");
-                    continue;
-                }
+            Console.WriteLine($"Invalid input. Enter a number from 1 to {maxOption}.");
+            return false;
+        }
 
-                if (!int.TryParse(menuInput, out int choice) || choice < 1 || choice > menuActions.Count)
-                {
-                    Console.WriteLine($"Invalid input. Enter a number from 1 to {menuActions.Count}.");
-                    continue;
-                }
+        private MenuFlow ExecuteActionSafely(MenuAction action)
+        {
+            try
+            {
+                return ExecuteAction(action);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Could not complete that action: {ex.Message}");
+                return MenuFlow.Continue;
+            }
+        }
 
-                try
-                {
-                    switch (menuActions[choice - 1])
-                    {
-                        case MenuAction.AddProperty:
-                            AddProperty();
-                            break;
-                        case MenuAction.ViewAll:
-                            _manager.Display();
-                            break;
-                        case MenuAction.Search:
-                            SearchProperties();
-                            break;
-                        case MenuAction.Buy:
-                            BuyProperty();
-                            break;
-                        case MenuAction.ViewAvailable:
-                            _manager.DisplayAvailable();
-                            break;
-                        case MenuAction.ViewSold:
-                            _manager.DisplaySold();
-                            break;
-                        case MenuAction.RestoreSold:
-                            RestoreSoldProperty();
-                            break;
-                        case MenuAction.Logout:
-                            Console.WriteLine("You have logged out. Choose another account.");
-                            logoutRequested = true;
-                            break;
-                        case MenuAction.Exit:
-                            Console.WriteLine("Thank you for using EstateFlow!");
-                            exitRequested = true;
-                            break;
-                        default:
-                            Console.WriteLine("Invalid menu action.");
-                            break;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Could not complete that action: {ex.Message}");
-                }
-            } while (!exitRequested && !logoutRequested);
-
-            return logoutRequested;
+        private MenuFlow ExecuteAction(MenuAction action)
+        {
+            switch (action)
+            {
+                case MenuAction.AddProperty:
+                    AddProperty();
+                    return MenuFlow.Continue;
+                case MenuAction.ViewAll:
+                    PropertyConsoleDisplay.Display(_manager.Properties);
+                    return MenuFlow.Continue;
+                case MenuAction.Search:
+                    SearchProperties();
+                    return MenuFlow.Continue;
+                case MenuAction.Buy:
+                    BuyProperty();
+                    return MenuFlow.Continue;
+                case MenuAction.ViewAvailable:
+                    PropertyConsoleDisplay.Display(_manager.GetAvailable());
+                    return MenuFlow.Continue;
+                case MenuAction.ViewSold:
+                    PropertyConsoleDisplay.Display(_manager.GetSold());
+                    return MenuFlow.Continue;
+                case MenuAction.RestoreSold:
+                    RestoreSoldProperty();
+                    return MenuFlow.Continue;
+                case MenuAction.Logout:
+                    Console.WriteLine("You have logged out. Choose another account.");
+                    return MenuFlow.Logout;
+                case MenuAction.Exit:
+                    Console.WriteLine("Thank you for using EstateFlow!");
+                    return MenuFlow.Exit;
+                default:
+                    Console.WriteLine("Invalid menu action.");
+                    return MenuFlow.Continue;
+            }
         }
 
         private static string GetMenuLabel(MenuAction action)
@@ -174,35 +195,9 @@ namespace EstateFlow.src.ConsoleUI
             string id = ConsoleInput.ReadText("ID: ").Trim();
             string name = ConsoleInput.ReadText("Name: ").Trim();
             string address = ConsoleInput.ReadText("Address: ").Trim();
-            if (!ConsoleInput.TryReadAmount("Total cost: ", out decimal totalCost))
-            {
-                Console.WriteLine("Total cost must be a valid number. No property was added.");
-                return;
-            }
-            try
-            {
-                Property.ValidateFinancials(totalCost, 0);
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                Console.WriteLine($"{ex.Message} No property was added.");
-                return;
-            }
 
-            if (!ConsoleInput.TryReadAmount("Amount already spent: ", out decimal amountSpent))
-            {
-                Console.WriteLine("Amount spent must be a valid number. No property was added.");
+            if (!TryReadFinancials(out decimal totalCost, out decimal amountSpent))
                 return;
-            }
-            try
-            {
-                Property.ValidateFinancials(totalCost, amountSpent);
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                Console.WriteLine($"{ex.Message} No property was added.");
-                return;
-            }
 
             string developer = ConsoleInput.ReadText("Real estate developer: ").Trim();
             string description = ConsoleInput.ReadText("Description: ").Trim();
@@ -231,6 +226,39 @@ namespace EstateFlow.src.ConsoleUI
             SaveChanges("Property added. Its availability is Available.");
         }
 
+        private bool TryReadFinancials(out decimal totalCost, out decimal amountSpent)
+        {
+            amountSpent = 0;
+            if (!ConsoleInput.TryReadAmount("Total cost: ", out totalCost))
+            {
+                Console.WriteLine("Total cost must be a valid number. No property was added.");
+                return false;
+            }
+            if (!TryValidateFinancials(totalCost, 0))
+                return false;
+
+            if (!ConsoleInput.TryReadAmount("Amount already spent: ", out amountSpent))
+            {
+                Console.WriteLine("Amount spent must be a valid number. No property was added.");
+                return false;
+            }
+            return TryValidateFinancials(totalCost, amountSpent);
+        }
+
+        private bool TryValidateFinancials(decimal totalCost, decimal amountSpent)
+        {
+            try
+            {
+                _manager.ValidateFinancials(totalCost, amountSpent);
+                return true;
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                Console.WriteLine($"{ex.Message} No property was added.");
+                return false;
+            }
+        }
+
         private void SearchProperties()
         {
             string keyword = ConsoleInput.ReadText("Enter a property type: ");
@@ -241,33 +269,47 @@ namespace EstateFlow.src.ConsoleUI
                 PropertyConsoleDisplay.Display(matches);
         }
 
-        private void BuyProperty(string? requestedName = null)
+        private void BuyProperty()
         {
-            string propertyName = string.IsNullOrWhiteSpace(requestedName)
-                ? ConsoleInput.ReadText("Enter the property name to buy: ").Trim()
-                : requestedName.Trim();
+            IReadOnlyList<Property> availableProperties = _manager.GetAvailable();
+            if (availableProperties.Count == 0)
+            {
+                Console.WriteLine("No available properties to buy right now.");
+                return;
+            }
 
+            PropertyConsoleDisplay.Display(availableProperties);
+            Console.WriteLine();
+
+            string propertyName = ConsoleInput.ReadText("Enter the property name to buy: ").Trim();
             IReadOnlyList<Property> matches = _manager.FindByExactName(propertyName);
             if (matches.Count == 0)
                 throw new InvalidOperationException("No property with that name was found.");
 
-            if (matches.Count > 1)
-            {
-                Console.WriteLine("Several properties have that name. Select one by ID:");
-                PropertyConsoleDisplay.Display(matches);
-                string id = ConsoleInput.ReadText("Property ID to buy: ").Trim();
-                _manager.BuyById(id, _currentUser);
-            }
-            else
-            {
-                _manager.BuyById(matches[0].Id, _currentUser);
-            }
-
+            string propertyId = matches.Count > 1 ? SelectPropertyId(matches) : matches[0].Id;
+            _manager.BuyById(propertyId, _currentUser);
             SaveChanges($"'{propertyName}' has been marked as sold.");
+        }
+
+        private static string SelectPropertyId(IReadOnlyList<Property> matches)
+        {
+            Console.WriteLine("Several properties have that name. Select one by ID:");
+            PropertyConsoleDisplay.Display(matches);
+            return ConsoleInput.ReadText("Property ID to buy: ").Trim();
         }
 
         private void RestoreSoldProperty()
         {
+            IReadOnlyList<Property> soldProperties = _manager.GetSold();
+            if (soldProperties.Count == 0)
+            {
+                Console.WriteLine("No sold properties to restore.");
+                return;
+            }
+
+            PropertyConsoleDisplay.Display(soldProperties);
+            Console.WriteLine();
+
             string id = ConsoleInput.ReadText("Enter the sold property ID to restore: ");
             _manager.RestoreSoldProperty(id, _currentUser);
             SaveChanges("Property is Available again.");
@@ -275,7 +317,7 @@ namespace EstateFlow.src.ConsoleUI
 
         private void SaveChanges(string successMessage)
         {
-            if (_manager.SaveAll(_manager.Properties.ToList(), _propertiesFilePath))
+            if (_manager.SaveChanges())
             {
                 Console.WriteLine(successMessage);
                 return;

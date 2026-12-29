@@ -9,16 +9,26 @@ namespace EstateFlow.src.Services
 {
     public class PropertyCsvRepository : IPropertyRepository
     {
-        public bool SaveAll(List<Property> properties, string path)
+        private readonly string _filePath;
+
+        public PropertyCsvRepository(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+                throw new ArgumentException("File path is required.", nameof(filePath));
+
+            _filePath = filePath;
+        }
+
+        public bool SaveAll(List<Property> properties)
         {
             ArgumentNullException.ThrowIfNull(properties);
-            if (string.IsNullOrWhiteSpace(path))
-                throw new ArgumentException("A file path is required.", nameof(path));
+            if (string.IsNullOrWhiteSpace(_filePath))
+                throw new ArgumentException("A file path is required.", nameof(_filePath));
 
             string? temporaryPath = null;
             try
             {
-                string fullPath = Path.GetFullPath(path);
+                string fullPath = Path.GetFullPath(_filePath);
                 temporaryPath = fullPath + ".tmp";
                 using (StreamWriter writer = new(temporaryPath, false, new UTF8Encoding(false)))
                 {
@@ -69,21 +79,21 @@ namespace EstateFlow.src.Services
             }
         }
 
-        public List<Property> LoadAll(string path)
+        public List<Property> LoadAll()
         {
             List<Property> properties = new();
-            if (string.IsNullOrWhiteSpace(path))
+            if (string.IsNullOrWhiteSpace(_filePath))
             {
                 Console.WriteLine("Could not load property data: a file path is required.");
                 return properties;
             }
 
-            if (!File.Exists(path))
+            if (!File.Exists(_filePath))
                 return properties;
 
             try
             {
-                using StreamReader reader = new(path, Encoding.UTF8);
+                using StreamReader reader = new(_filePath, Encoding.UTF8);
                 string? line;
                 int lineNumber = 0;
                 int recordStartLine = 0;

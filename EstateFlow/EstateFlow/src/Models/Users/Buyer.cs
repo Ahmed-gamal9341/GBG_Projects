@@ -30,5 +30,10 @@ namespace EstateFlow.src.Models.Users
         {
             return "Buyer";
         }
+        public void AddPurchase(Purchase purchase)
+        {
+            ArgumentNullException.ThrowIfNull(purchase);
+            _purchases.Add(purchase);
+        }
     }
 }
