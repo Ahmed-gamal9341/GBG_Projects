@@ -26,7 +26,7 @@ namespace EstateFlow.src.ConsoleUI
                 p.TotalCost.ToString("N2", CultureInfo.InvariantCulture),
                 p.AmountSpent.ToString("N2", CultureInfo.InvariantCulture),
                 p.Remaining.ToString("N2", CultureInfo.InvariantCulture),
-                p.Developer,
+                p.Developer.Name,
                 p.Status.ToString()
             });
 

@@ -1,3 +1,4 @@
+using EstateFlow.src.Models;
 using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
@@ -200,8 +201,26 @@ namespace EstateFlow.src.ConsoleUI
 
             string developer = ConsoleInput.ReadText("Real estate developer: ").Trim();
             string description = ConsoleInput.ReadText("Description: ").Trim();
-            Property property = PropertyFactory.Create(
-                (PropertyType)typeChoice, id, name, address, totalCost, amountSpent, developer, description);
+            PropertyType propertyType = (PropertyType)typeChoice;
+            string featureName = PropertyFactory.GetFeatureName(propertyType);
+            if (!ConsoleInput.TryReadAmount($"{featureName}: ", out decimal feature))
+            {
+                Console.WriteLine($"{featureName} must be a valid number. No property was added.");
+                return;
+            }
+
+            PropertyDetails details = new()
+            {
+                Id = id,
+                Name = name,
+                Address = address,
+                TotalCost = totalCost,
+                AmountSpent = amountSpent,
+                Developer = new Developer(developer),
+                OwnerId = _currentUser is Owner ? _currentUser.UserId : null,
+                Description = description
+            };
+            Property property = PropertyFactory.Create(propertyType, details, feature);
 
             _manager.Add(property, _currentUser);
             SaveChanges("Property added. Its availability is Available.");

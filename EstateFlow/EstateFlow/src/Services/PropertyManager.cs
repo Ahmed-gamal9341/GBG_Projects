@@ -20,7 +20,6 @@ namespace EstateFlow.src.Services
         private void Add(Property property)
         {
             ArgumentNullException.ThrowIfNull(property);
-            ValidateFinancials(property.TotalCost, property.AmountSpent);
             if (!Enum.IsDefined(property.Status))
                 throw new ArgumentOutOfRangeException(nameof(property), "Property status is invalid.");
             if (_properties.Any(existing => string.Equals(existing.Id, property.Id, StringComparison.OrdinalIgnoreCase)))

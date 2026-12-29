@@ -1,13 +1,21 @@
-using EstateFlow.src.Models.Enums;
-
 namespace EstateFlow.src.Models.Properties
 {
     public sealed class Villa : Property
     {
-        public Villa(string id, string name, string address, decimal totalCost, decimal amountSpent,
-            string developer, string description, PropertyStatus status = PropertyStatus.Available)
-            : base(id, name, address, totalCost, amountSpent, developer, description, status) { }
+        public const string FeatureName = "Garden area (sqm)";
+
+        public decimal GardenArea { get; private set; }
+
+        private Villa() { }
+
+        public Villa(PropertyDetails details, decimal gardenArea) : base(details)
+        {
+            EnsureNotNegative(gardenArea, FeatureName);
+            GardenArea = gardenArea;
+        }
 
         public override string GetPropertyType() => "Villa";
+        public override string GetFeatureName() => FeatureName;
+        public override decimal GetFeatureValue() => GardenArea;
     }
 }

@@ -4,14 +4,9 @@ namespace EstateFlow.src.Models.Users
 {
     public abstract class User
     {
-        private string _userId;
         private string _fullName = string.Empty;
-        private UserStatus _status;
 
-        public string UserId
-        {
-            get { return _userId; }
-        }
+        public string UserId { get; private set; } = string.Empty;
 
         public string FullName
         {
@@ -25,24 +20,24 @@ namespace EstateFlow.src.Models.Users
             }
         }
 
-        public UserStatus Status
-        {
-            get { return _status; }
-        }
+        public UserStatus Status { get; private set; }
 
         public abstract IReadOnlyCollection<UserPermission> Permissions
         {
             get;
         }
 
+        // Used by EF Core when loading from the database.
+        protected User() { }
+
         public User(string userId, string fullName)
         {
             if (string.IsNullOrWhiteSpace(userId))
                 throw new ArgumentException("User ID is required.");
 
-            _userId = userId;
+            UserId = userId;
             FullName = fullName;
-            _status = UserStatus.Active;
+            Status = UserStatus.Active;
         }
 
         public bool HasPermission(UserPermission permission)
@@ -50,14 +45,19 @@ namespace EstateFlow.src.Models.Users
             return Permissions.Contains(permission);
         }
 
+        public virtual bool CanBeSuspended => true;
+
         public virtual void Activate()
         {
-            _status = UserStatus.Active;
+            Status = UserStatus.Active;
         }
 
-        public virtual void Suspend()
+        public void Suspend()
         {
-            _status = UserStatus.Suspended;
+            if (!CanBeSuspended)
+                throw new InvalidOperationException($"The {GetRoleName()} account cannot be suspended.");
+
+            Status = UserStatus.Suspended;
         }
 
         public abstract string GetRoleName();

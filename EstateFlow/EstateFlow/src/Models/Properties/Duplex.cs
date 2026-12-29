@@ -1,13 +1,21 @@
-using EstateFlow.src.Models.Enums;
-
 namespace EstateFlow.src.Models.Properties
 {
     public sealed class Duplex : Property
     {
-        public Duplex(string id, string name, string address, decimal totalCost, decimal amountSpent,
-            string developer, string description, PropertyStatus status = PropertyStatus.Available)
-            : base(id, name, address, totalCost, amountSpent, developer, description, status) { }
+        public const string FeatureName = "Upper floor area (sqm)";
+
+        public decimal UpperFloorArea { get; private set; }
+
+        private Duplex() { }
+
+        public Duplex(PropertyDetails details, decimal upperFloorArea) : base(details)
+        {
+            EnsureNotNegative(upperFloorArea, FeatureName);
+            UpperFloorArea = upperFloorArea;
+        }
 
         public override string GetPropertyType() => "Duplex";
+        public override string GetFeatureName() => FeatureName;
+        public override decimal GetFeatureValue() => UpperFloorArea;
     }
 }
