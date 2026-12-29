@@ -11,6 +11,10 @@ namespace EstateFlow.src.Models.Users
                 UserPermission.PurchaseProperties
             });
 
+        private readonly List<Purchase> _purchases = new();
+
+        public IReadOnlyCollection<Purchase> Purchases => _purchases;
+
         private Buyer() { }
 
         public Buyer(string userId, string fullName) : base(userId, fullName)

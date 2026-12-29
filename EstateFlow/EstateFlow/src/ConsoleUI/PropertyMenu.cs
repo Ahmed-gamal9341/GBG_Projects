@@ -1,3 +1,4 @@
+using EstateFlow.src.Models;
 using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
@@ -220,7 +221,8 @@ namespace EstateFlow.src.ConsoleUI
                 Address = address,
                 TotalCost = totalCost,
                 AmountSpent = amountSpent,
-                Developer = developer,
+                Developer = new Developer(developer),
+                OwnerId = _currentUser is Owner ? _currentUser.UserId : null,
                 Description = description
             };
             Property property = PropertyFactory.Create(propertyType, details, feature);

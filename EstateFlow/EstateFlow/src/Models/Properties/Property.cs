@@ -1,16 +1,23 @@
 using EstateFlow.src.Models.Enums;
+using EstateFlow.src.Models.Users;
 
 namespace EstateFlow.src.Models.Properties
 {
     public abstract class Property
     {
+        private readonly List<Purchase> _purchases = new();
+
         public string Id { get; private set; } = string.Empty;
         public string Name { get; private set; } = string.Empty;
         public string Address { get; private set; } = string.Empty;
         public decimal TotalCost { get; private set; }
         public decimal AmountSpent { get; private set; }
         public decimal Remaining => TotalCost - AmountSpent;
-        public string Developer { get; private set; } = string.Empty;
+        public int DeveloperId { get; private set; }
+        public Developer Developer { get; private set; } = null!;
+        public string? OwnerId { get; private set; }
+        public Owner? Owner { get; private set; }
+        public IReadOnlyCollection<Purchase> Purchases => _purchases;
         public string Description { get; private set; } = string.Empty;
         public PropertyStatus Status { get; private set; }
 
@@ -26,8 +33,7 @@ namespace EstateFlow.src.Models.Properties
                 throw new ArgumentException("Property name is required.", nameof(details));
             if (string.IsNullOrWhiteSpace(details.Address))
                 throw new ArgumentException("Property address is required.", nameof(details));
-            if (string.IsNullOrWhiteSpace(details.Developer))
-                throw new ArgumentException("Real estate developer is required.", nameof(details));
+            ArgumentNullException.ThrowIfNull(details.Developer);
             if (string.IsNullOrWhiteSpace(details.Description))
                 throw new ArgumentException("Description is required.", nameof(details));
             ValidateFinancials(details.TotalCost, details.AmountSpent);
@@ -37,7 +43,8 @@ namespace EstateFlow.src.Models.Properties
             Address = details.Address.Trim();
             TotalCost = details.TotalCost;
             AmountSpent = details.AmountSpent;
-            Developer = details.Developer.Trim();
+            Developer = details.Developer;
+            OwnerId = details.OwnerId;
             Description = details.Description.Trim();
             Status = details.Status;
         }

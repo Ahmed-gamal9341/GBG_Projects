@@ -1,4 +1,5 @@
 using EstateFlow.src.Interfaces;
+using EstateFlow.src.Models;
 using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using System.Globalization;
@@ -33,10 +34,11 @@ namespace EstateFlow.src.Services
                             property.TotalCost.ToString(CultureInfo.InvariantCulture),
                             property.AmountSpent.ToString(CultureInfo.InvariantCulture),
                             property.Remaining.ToString(CultureInfo.InvariantCulture),
-                            property.Developer,
+                            property.Developer.Name,
                             property.Status.ToString(),
                             property.Description,
-                            property.GetFeatureValue().ToString(CultureInfo.InvariantCulture)
+                            property.GetFeatureValue().ToString(CultureInfo.InvariantCulture),
+                            property.OwnerId ?? string.Empty
                         };
                         writer.WriteLine(string.Join(",", columns.Select(EscapeCsv)));
                     }
@@ -129,8 +131,8 @@ namespace EstateFlow.src.Services
 
         private static Property ParseProperty(IReadOnlyList<string> columns)
         {
-            if (columns.Count != 11)
-                throw new FormatException("Expected eleven comma-separated fields.");
+            if (columns.Count != 11 && columns.Count != 12)
+                throw new FormatException("Expected eleven or twelve comma-separated fields.");
 
             string id = columns[0];
             string type = columns[1];
@@ -146,6 +148,7 @@ namespace EstateFlow.src.Services
                 throw new FormatException("Availability value is invalid.");
             decimal feature = decimal.Parse(columns[10], NumberStyles.Number, CultureInfo.InvariantCulture);
 
+            string? ownerId = columns.Count == 12 && columns[11].Length > 0 ? columns[11] : null;
             PropertyDetails details = new()
             {
                 Id = id,
@@ -153,7 +156,8 @@ namespace EstateFlow.src.Services
                 Address = address,
                 TotalCost = totalCost,
                 AmountSpent = amountSpent,
-                Developer = developer,
+                Developer = new Developer(developer),
+                OwnerId = ownerId,
                 Description = columns[9],
                 Status = status
             };
