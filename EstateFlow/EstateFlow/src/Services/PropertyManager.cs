@@ -139,17 +139,17 @@ namespace EstateFlow.src.Services
                 .AsReadOnly();
         }
 
-        public bool SaveAll(List<Property> properties, string path)
+        public bool SaveChanges()
         {
-            return _propertyRepository.SaveAll(properties, path);
+            return _propertyRepository.SaveAll(_properties);
         }
 
-        public IReadOnlyList<string> LoadAll(string path)
+        public IReadOnlyList<string> LoadAll()
         {
             _properties.Clear();
             List<string> warnings = new();
 
-            foreach (Property property in _propertyRepository.LoadAll(path))
+            foreach (Property property in _propertyRepository.LoadAll())
             {
                 try
                 {

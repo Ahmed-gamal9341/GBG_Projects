@@ -13,10 +13,10 @@ namespace EstateFlow.src
             {
                 string propertiesFilePath = ProjectPathHelper.GetDataFilePath("properties.csv");
                 UserManager userManager = UserSeeder.CreateDefaultUserManager();
-                IPropertyRepository propertyRepository = new PropertyCsvRepository();
+                IPropertyRepository propertyRepository = new PropertyCsvRepository(propertiesFilePath);
                 PropertyManager propertyManager = new(propertyRepository);
 
-                foreach (string warning in propertyManager.LoadAll(propertiesFilePath))
+                foreach (string warning in propertyManager.LoadAll())
                 {
                     Console.WriteLine(warning);
                 }
@@ -28,7 +28,7 @@ namespace EstateFlow.src
                     if (currentUser == null)
                         break;
 
-                    PropertyMenu propertyMenu = new(propertyManager, currentUser, propertiesFilePath);
+                    PropertyMenu propertyMenu = new(propertyManager, currentUser);
                     if (!propertyMenu.Run())
                         break;
                 }
