@@ -11,6 +11,8 @@ namespace EstateFlow.src.Models.Users
                 UserPermission.ManageOwnProperties
             });
 
+        private Owner() { }
+
         public Owner(string userId, string fullName) : base(userId, fullName)
         {
         }

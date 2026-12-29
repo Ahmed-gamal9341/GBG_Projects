@@ -11,6 +11,8 @@ namespace EstateFlow.src.Models.Users
                 UserPermission.ManageAllProperties
             });
 
+        private SystemAdmin() { }
+
         public SystemAdmin(string userId, string fullName) : base(userId, fullName)
         {
         }

@@ -4,55 +4,42 @@ namespace EstateFlow.src.Models.Properties
 {
     public abstract class Property
     {
-        private readonly string _id;
-        private readonly string _name;
-        private readonly string _address;
-        private readonly decimal _totalCost;
-        private readonly decimal _amountSpent;
-        private readonly string _developer;
-        private readonly string _description;
-        private PropertyStatus _status;
+        public string Id { get; private set; } = string.Empty;
+        public string Name { get; private set; } = string.Empty;
+        public string Address { get; private set; } = string.Empty;
+        public decimal TotalCost { get; private set; }
+        public decimal AmountSpent { get; private set; }
+        public decimal Remaining => TotalCost - AmountSpent;
+        public string Developer { get; private set; } = string.Empty;
+        public string Description { get; private set; } = string.Empty;
+        public PropertyStatus Status { get; private set; }
 
-        public string Id => _id;
-        public string Name => _name;
-        public string Address => _address;
-        public decimal TotalCost => _totalCost;
-        public decimal AmountSpent => _amountSpent;
-        public decimal Remaining => _totalCost - _amountSpent;
-        public string Developer => _developer;
-        public string Description => _description;
-        public PropertyStatus Status => _status;
+        // Used by EF Core when loading from the database.
+        protected Property() { }
 
-        protected Property(
-            string id,
-            string name,
-            string address,
-            decimal totalCost,
-            decimal amountSpent,
-            string developer,
-            string description,
-            PropertyStatus status = PropertyStatus.Available)
+        protected Property(PropertyDetails details)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Property ID is required.", nameof(id));
-            if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("Property name is required.", nameof(name));
-            if (string.IsNullOrWhiteSpace(address))
-                throw new ArgumentException("Property address is required.", nameof(address));
-            if (string.IsNullOrWhiteSpace(developer))
-                throw new ArgumentException("Real estate developer is required.", nameof(developer));
-            if (string.IsNullOrWhiteSpace(description))
-                throw new ArgumentException("Description is required.", nameof(description));
-            ValidateFinancials(totalCost, amountSpent);
+            ArgumentNullException.ThrowIfNull(details);
+            if (string.IsNullOrWhiteSpace(details.Id))
+                throw new ArgumentException("Property ID is required.", nameof(details));
+            if (string.IsNullOrWhiteSpace(details.Name))
+                throw new ArgumentException("Property name is required.", nameof(details));
+            if (string.IsNullOrWhiteSpace(details.Address))
+                throw new ArgumentException("Property address is required.", nameof(details));
+            if (string.IsNullOrWhiteSpace(details.Developer))
+                throw new ArgumentException("Real estate developer is required.", nameof(details));
+            if (string.IsNullOrWhiteSpace(details.Description))
+                throw new ArgumentException("Description is required.", nameof(details));
+            ValidateFinancials(details.TotalCost, details.AmountSpent);
 
-            _id = id.Trim();
-            _name = name.Trim();
-            _address = address.Trim();
-            _totalCost = totalCost;
-            _amountSpent = amountSpent;
-            _developer = developer.Trim();
-            _description = description.Trim();
-            _status = status;
+            Id = details.Id.Trim();
+            Name = details.Name.Trim();
+            Address = details.Address.Trim();
+            TotalCost = details.TotalCost;
+            AmountSpent = details.AmountSpent;
+            Developer = details.Developer.Trim();
+            Description = details.Description.Trim();
+            Status = details.Status;
         }
 
         public static void ValidateFinancials(decimal totalCost, decimal amountSpent)
@@ -67,7 +54,7 @@ namespace EstateFlow.src.Models.Properties
 
         internal void SetStatus(PropertyStatus status)
         {
-            _status = status;
+            Status = status;
         }
     }
 }
