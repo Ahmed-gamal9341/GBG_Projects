@@ -1,4 +1,5 @@
 ﻿using EstateFlow.src.Models.Users;
+using EstateFlow.src.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,13 +22,13 @@ namespace EstateFlow.src.ConsoleUI
 
             foreach (User user in userList)
             {
-                Console.WriteLine("----------------------------");
+                ConsoleMenuHelper.PrintDivider();
                 Console.WriteLine($"ID: {user.UserId}");
                 Console.WriteLine($"Name: {user.FullName}");
                 Console.WriteLine($"Role: {user.GetRoleName()}");
                 Console.WriteLine($"Status: {user.Status}");
             }
-            Console.WriteLine("----------------------------");
+            ConsoleMenuHelper.PrintDivider();
         }
     }
 }

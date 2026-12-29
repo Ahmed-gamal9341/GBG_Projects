@@ -2,6 +2,7 @@ using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Properties;
 using EstateFlow.src.Models.Users;
 using EstateFlow.src.Services;
+using EstateFlow.src.Shared;
 
 namespace EstateFlow.src.ConsoleUI
 {
@@ -38,6 +39,7 @@ namespace EstateFlow.src.ConsoleUI
                 _currentUser.HasPermission(UserPermission.ManageAllProperties);
             bool canBuyProperties = _currentUser.HasPermission(UserPermission.PurchaseProperties);
             bool canManageAllProperties = _currentUser.HasPermission(UserPermission.ManageAllProperties);
+
             List<MenuAction> menuActions = new();
             if (canAddProperties)
                 menuActions.Add(MenuAction.AddProperty);
@@ -62,35 +64,10 @@ namespace EstateFlow.src.ConsoleUI
             bool logoutRequested = false;
             do
             {
-                Console.WriteLine("\n================================");
-                Console.WriteLine("          Property Menu");
-                Console.WriteLine("================================");
-                for (int index = 0; index < menuActions.Count; index++)
-                    Console.WriteLine($"{index + 1}. {GetMenuLabel(menuActions[index])}");
-                if (canBuyProperties)
-                    Console.WriteLine("You can also type 'I want to buy <property name>'.");
+                ConsoleMenuHelper.PrintHeader("Property Menu");
+                ConsoleMenuHelper.PrintNumberedOptions(menuActions.Select(GetMenuLabel).ToList());
 
-                string menuInput = ConsoleInput.ReadText("Enter your choice: ");
-                if (canBuyProperties && menuInput.StartsWith("I want to buy ", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        string propertyName = menuInput["I want to buy ".Length..].Trim();
-                        BuyProperty(propertyName);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Could not complete the purchase: {ex.Message}");
-                    }
-                    continue;
-                }
-                if (menuInput.StartsWith("I want to buy ", StringComparison.OrdinalIgnoreCase))
-                {
-                    Console.WriteLine("Purchases can only be made from a Buyer account.");
-                    continue;
-                }
-
-                if (!int.TryParse(menuInput, out int choice) || choice < 1 || choice > menuActions.Count)
+                if (!ConsoleInput.TryReadNumber("Enter your choice: ", out int choice) || choice < 1 || choice > menuActions.Count)
                 {
                     Console.WriteLine($"Invalid input. Enter a number from 1 to {menuActions.Count}.");
                     continue;
@@ -222,11 +199,9 @@ namespace EstateFlow.src.ConsoleUI
                 PropertyConsoleDisplay.Display(matches);
         }
 
-        private void BuyProperty(string? requestedName = null)
+        private void BuyProperty()
         {
-            string propertyName = string.IsNullOrWhiteSpace(requestedName)
-                ? ConsoleInput.ReadText("Enter the property name to buy: ").Trim()
-                : requestedName.Trim();
+            string propertyName = ConsoleInput.ReadText("Enter the property name to buy: ").Trim();
 
             IReadOnlyList<Property> matches = _manager.FindByExactName(propertyName);
             if (matches.Count == 0)

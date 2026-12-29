@@ -1,6 +1,7 @@
 ﻿using EstateFlow.src.Models.Enums;
 using EstateFlow.src.Models.Users;
 using EstateFlow.src.Services;
+using EstateFlow.src.Shared;
 
 namespace EstateFlow.src.ConsoleUI
 {
@@ -18,11 +19,8 @@ namespace EstateFlow.src.ConsoleUI
             int choice = 0;
             do
             {
-                Console.WriteLine("\n================================");
-                Console.WriteLine("       Welcome to EstateFlow");
-                Console.WriteLine("================================");
-                Console.WriteLine("1. Select Account");
-                Console.WriteLine("2. Exit");
+                ConsoleMenuHelper.PrintHeader("Welcome to EstateFlow");
+                ConsoleMenuHelper.PrintNumberedOptions(new[] { "Select Account", "Exit" });
 
                 if (!ConsoleInput.TryReadNumber("Enter your choice: ", out choice))
                 {

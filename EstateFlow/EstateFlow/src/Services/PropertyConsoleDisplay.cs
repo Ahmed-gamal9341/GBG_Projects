@@ -1,4 +1,5 @@
 using EstateFlow.src.Models.Properties;
+using EstateFlow.src.Shared;
 using System.Globalization;
 
 namespace EstateFlow.src.Services
@@ -16,7 +17,7 @@ namespace EstateFlow.src.Services
 
             foreach (Property property in results)
             {
-                Console.WriteLine("----------------------------------------");
+                ConsoleMenuHelper.PrintDivider();
                 Console.WriteLine($"ID: {property.Id}");
                 Console.WriteLine($"Type: {property.GetPropertyType()}");
                 Console.WriteLine($"Name: {property.Name}");
@@ -28,7 +29,7 @@ namespace EstateFlow.src.Services
                 Console.WriteLine($"Availability: {property.Status}");
                 Console.WriteLine($"Description: {property.Description}");
             }
-            Console.WriteLine("----------------------------------------");
+            ConsoleMenuHelper.PrintDivider();
         }
     }
 }
