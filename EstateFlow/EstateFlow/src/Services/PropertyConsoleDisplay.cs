@@ -19,12 +19,14 @@ namespace EstateFlow.src.Services
                 Console.WriteLine("----------------------------------------");
                 Console.WriteLine($"ID: {property.Id}");
                 Console.WriteLine($"Type: {property.GetPropertyType()}");
+                Console.WriteLine($"{property.GetFeatureName()}: {property.GetFeatureValue().ToString("0.##", CultureInfo.InvariantCulture)}");
                 Console.WriteLine($"Name: {property.Name}");
                 Console.WriteLine($"Address: {property.Address}");
                 Console.WriteLine($"Total cost: {property.TotalCost.ToString("F2", CultureInfo.InvariantCulture)}");
                 Console.WriteLine($"Amount spent: {property.AmountSpent.ToString("F2", CultureInfo.InvariantCulture)}");
                 Console.WriteLine($"Remaining: {property.Remaining.ToString("F2", CultureInfo.InvariantCulture)}");
-                Console.WriteLine($"Real estate developer: {property.Developer}");
+                Console.WriteLine($"Real estate developer: {property.Developer.Name}");
+                Console.WriteLine($"Owner ID: {property.OwnerId ?? "None"}");
                 Console.WriteLine($"Availability: {property.Status}");
                 Console.WriteLine($"Description: {property.Description}");
             }

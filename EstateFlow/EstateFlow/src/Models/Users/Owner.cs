@@ -1,4 +1,5 @@
 ﻿using EstateFlow.src.Models.Enums;
+using EstateFlow.src.Models.Properties;
 
 namespace EstateFlow.src.Models.Users
 {
@@ -10,6 +11,10 @@ namespace EstateFlow.src.Models.Users
                 UserPermission.BrowseProperties,
                 UserPermission.ManageOwnProperties
             });
+
+        private readonly List<Property> _properties = new();
+
+        public IReadOnlyCollection<Property> Properties => _properties;
 
         private Owner() { }
 
