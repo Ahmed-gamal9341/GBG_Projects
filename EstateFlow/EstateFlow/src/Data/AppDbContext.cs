@@ -14,6 +14,7 @@ namespace EstateFlow.src.Data
         public DbSet<Developer> Developers => Set<Developer>();
         public DbSet<Property> Properties => Set<Property>();
         public DbSet<Purchase> Purchases => Set<Purchase>();
+        public DbSet<AvailablePropertyView> AvailablePropertyViews => Set<AvailablePropertyView>();
 
         public AppDbContext()
         {
@@ -60,6 +61,13 @@ namespace EstateFlow.src.Data
             modelBuilder.Entity<Buyer>()
                 .Navigation(b => b.Purchases)
                 .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+
+            modelBuilder.Entity<AvailablePropertyView>(entity =>
+            {
+                entity.HasNoKey();
+                entity.ToView("vw_AvailableProperties");
+            });
         }
     }
 }
