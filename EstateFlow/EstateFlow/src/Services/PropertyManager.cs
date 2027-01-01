@@ -55,15 +55,19 @@ namespace EstateFlow.src.Services
         public void Remove(string id, User actor)
         {
             ArgumentNullException.ThrowIfNull(actor);
-            if (!actor.HasPermission(UserPermission.ManageOwnProperties) &&
-                !actor.HasPermission(UserPermission.ManageAllProperties))
-            {
+
+            bool canManageAll = actor.HasPermission(UserPermission.ManageAllProperties);
+            bool canManageOwn = actor.HasPermission(UserPermission.ManageOwnProperties);
+
+            if (!canManageAll && !canManageOwn)
                 throw new UnauthorizedAccessException("This account cannot remove properties.");
-            }
 
             Property? property = FindById(id);
             if (property == null)
                 throw new InvalidOperationException("Property was not found.");
+
+            if (!canManageAll && !string.Equals(property.OwnerId, actor.UserId, StringComparison.OrdinalIgnoreCase))
+                throw new UnauthorizedAccessException("You can only remove properties that you own.");
 
             _properties.Remove(property);
         }
