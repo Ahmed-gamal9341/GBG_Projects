@@ -20,6 +20,7 @@ namespace EstateFlow.src.Models.Properties
         public IReadOnlyCollection<Purchase> Purchases => _purchases;
         public string Description { get; private set; } = string.Empty;
         public PropertyStatus Status { get; private set; }
+        public bool IsDeleted { get; private set; }
 
         // Used by EF Core when loading from the database.
         protected Property() { }
@@ -70,6 +71,15 @@ namespace EstateFlow.src.Models.Properties
         internal void SetStatus(PropertyStatus status)
         {
             Status = status;
+        }
+        internal void MarkDeleted()
+        {
+            IsDeleted = true;
+        }
+
+        internal void RestoreDeleted()
+        {
+            IsDeleted = false;
         }
     }
 }
