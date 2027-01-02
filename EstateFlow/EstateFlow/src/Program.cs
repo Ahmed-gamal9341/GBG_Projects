@@ -1,31 +1,23 @@
 using EstateFlow.src.ConsoleUI;
-using EstateFlow.src.Interfaces;
+using EstateFlow.src.Data;
 using EstateFlow.src.Models.Users;
 using EstateFlow.src.Services;
-using EstateFlow.src.Shared;
 
 namespace EstateFlow.src
 {
     internal class Program
     {
-        private static void Main(string[] args)
+        private static async Task Main(string[] args)
         {
             try
             {
-                string propertiesFilePath = ProjectPathHelper.GetDataFilePath("properties.csv");
-                UserManager userManager = UserSeeder.CreateDefaultUserManager();
-                IPropertyRepository propertyRepository = new PropertyCsvRepository(propertiesFilePath);
-                PropertyManager propertyManager = new(propertyRepository);
-
-                IReadOnlyList<string> loadWarnings = propertyManager.LoadAll();
-                if (loadWarnings.Count > 0)
+                await using (AppDbContext context = new())
                 {
-                    foreach (string warning in loadWarnings)
-                    {
-                        Console.WriteLine(warning);
-                    }
-                    ConsoleMenuHelper.Pause();
+                    await DbSeeder.SeedAsync(context);
                 }
+                 
+                UserManager userManager = UserSeeder.CreateDefaultUserManager();
+                PropertyManager propertyManager = new();
 
                 AccountMenu accountMenu = new(userManager);
                 while (true)
@@ -35,7 +27,7 @@ namespace EstateFlow.src
                         break;
 
                     PropertyMenu propertyMenu = new(propertyManager, currentUser);
-                    if (!propertyMenu.Run())
+                    if (!await propertyMenu.RunAsync())
                         break;
                 }
             }

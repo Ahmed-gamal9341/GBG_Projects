@@ -18,6 +18,7 @@ namespace EstateFlow.src.ConsoleUI
             ViewAvailable,
             ViewSold,
             RestoreSold,
+            RemoveProperty,
             Logout,
             Exit
         }
@@ -38,7 +39,7 @@ namespace EstateFlow.src.ConsoleUI
             _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
         }
 
-        public bool Run()
+        public async Task<bool> RunAsync()
         {
             List<MenuAction> menuActions = BuildMenuActions();
             MenuFlow flow = MenuFlow.Continue;
@@ -63,7 +64,7 @@ namespace EstateFlow.src.ConsoleUI
                     ConsoleMenuHelper.PrintHeader(GetMenuLabel(selectedAction));
                 }
 
-                flow = ExecuteActionSafely(selectedAction);
+                flow = await ExecuteActionSafelyAsync(selectedAction);
 
                 if (flow == MenuFlow.Continue)
                     ConsoleMenuHelper.Pause();
@@ -75,13 +76,13 @@ namespace EstateFlow.src.ConsoleUI
         private List<MenuAction> BuildMenuActions()
         {
             bool canBrowse = _currentUser.HasPermission(UserPermission.BrowseProperties);
-            bool canAdd = _currentUser.HasPermission(UserPermission.ManageOwnProperties) ||
+            bool canManage = _currentUser.HasPermission(UserPermission.ManageOwnProperties) ||
                 _currentUser.HasPermission(UserPermission.ManageAllProperties);
             bool canBuy = _currentUser.HasPermission(UserPermission.PurchaseProperties);
             bool canManageAll = _currentUser.HasPermission(UserPermission.ManageAllProperties);
 
             List<MenuAction> actions = new();
-            if (canAdd)
+            if (canManage)
                 actions.Add(MenuAction.AddProperty);
             if (canBrowse)
             {
@@ -97,6 +98,8 @@ namespace EstateFlow.src.ConsoleUI
                 actions.Add(MenuAction.ViewSold);
                 actions.Add(MenuAction.RestoreSold);
             }
+            if (canManage)
+                actions.Add(MenuAction.RemoveProperty);
             actions.Add(MenuAction.Logout);
             actions.Add(MenuAction.Exit);
 
@@ -115,11 +118,11 @@ namespace EstateFlow.src.ConsoleUI
             return false;
         }
 
-        private MenuFlow ExecuteActionSafely(MenuAction action)
+        private async Task<MenuFlow> ExecuteActionSafelyAsync(MenuAction action)
         {
             try
             {
-                return ExecuteAction(action);
+                return await ExecuteActionAsync(action);
             }
             catch (Exception ex)
             {
@@ -128,30 +131,33 @@ namespace EstateFlow.src.ConsoleUI
             }
         }
 
-        private MenuFlow ExecuteAction(MenuAction action)
+        private async Task<MenuFlow> ExecuteActionAsync(MenuAction action)
         {
             switch (action)
             {
                 case MenuAction.AddProperty:
-                    AddProperty();
+                    await AddPropertyAsync();
                     return MenuFlow.Continue;
                 case MenuAction.ViewAll:
-                    PropertyConsoleDisplay.Display(_manager.Properties);
+                    await BrowsePagedAsync("View all properties", page => _manager.GetAllPagedAsync(page));
                     return MenuFlow.Continue;
                 case MenuAction.Search:
-                    SearchProperties();
+                    await SearchPropertiesAsync();
                     return MenuFlow.Continue;
                 case MenuAction.Buy:
-                    BuyProperty();
+                    await BuyPropertyAsync();
                     return MenuFlow.Continue;
                 case MenuAction.ViewAvailable:
-                    PropertyConsoleDisplay.Display(_manager.GetAvailable());
+                    await BrowsePagedAsync("View available properties", page => _manager.GetAvailablePagedAsync(page));
                     return MenuFlow.Continue;
                 case MenuAction.ViewSold:
-                    PropertyConsoleDisplay.Display(_manager.GetSold());
+                    await BrowsePagedAsync("View sold properties", page => _manager.GetSoldPagedAsync(page));
                     return MenuFlow.Continue;
                 case MenuAction.RestoreSold:
-                    RestoreSoldProperty();
+                    await RestoreSoldPropertyAsync();
+                    return MenuFlow.Continue;
+                case MenuAction.RemoveProperty:
+                    await RemovePropertyAsync();
                     return MenuFlow.Continue;
                 case MenuAction.Logout:
                     Console.WriteLine("You have logged out. Choose another account.");
@@ -176,13 +182,60 @@ namespace EstateFlow.src.ConsoleUI
                 MenuAction.ViewAvailable => "View available properties",
                 MenuAction.ViewSold => "View sold properties",
                 MenuAction.RestoreSold => "Restore a sold property",
+                MenuAction.RemoveProperty => "Remove a property",
                 MenuAction.Logout => "Log out",
                 MenuAction.Exit => "Exit",
                 _ => "Unknown action"
             };
         }
 
-        private void AddProperty()
+        private static async Task<bool> BrowsePagedAsync(
+            string title,
+            Func<int, Task<PagedResult<Property>>> fetchPage)
+        {
+            int page = 1;
+
+            while (true)
+            {
+                PagedResult<Property> result = await fetchPage(page);
+
+                ConsoleMenuHelper.ClearScreen();
+                ConsoleMenuHelper.PrintHeader(title);
+
+                if (result.TotalCount == 0)
+                {
+                    Console.WriteLine("No properties found.");
+                    return false;
+                }
+
+                PropertyConsoleDisplay.Display(result.Items);
+                Console.WriteLine($"\nPage {result.PageNumber} of {result.TotalPages} (Total: {result.TotalCount})");
+
+                if (result.TotalPages <= 1)
+                    return true;
+
+                string nav = ConsoleInput.ReadText("Navigation ([N] Next, [P] Previous, [Enter] Done): ")
+                    .Trim()
+                    .ToLowerInvariant();
+
+                if (nav == "n")
+                {
+                    if (page < result.TotalPages)
+                        page++;
+                }
+                else if (nav == "p")
+                {
+                    if (page > 1)
+                        page--;
+                }
+                else if (string.IsNullOrEmpty(nav) || nav == "b")
+                {
+                    return true;
+                }
+            }
+        }
+
+        private async Task AddPropertyAsync()
         {
             Console.WriteLine("\nChoose a property type:");
             Console.WriteLine("1. Apartment  2. Villa  3. Duplex  4. Penthouse  5. Office  6. Retail Shop");
@@ -222,8 +275,8 @@ namespace EstateFlow.src.ConsoleUI
             };
             Property property = PropertyFactory.Create(propertyType, details, feature);
 
-            _manager.Add(property, _currentUser);
-            SaveChanges("Property added. Its availability is Available.");
+            await _manager.AddAsync(property, _currentUser);
+            Console.WriteLine("Property added. Its availability is Available.");
         }
 
         private bool TryReadFinancials(out decimal totalCost, out decimal amountSpent)
@@ -259,36 +312,37 @@ namespace EstateFlow.src.ConsoleUI
             }
         }
 
-        private void SearchProperties()
+        private async Task SearchPropertiesAsync()
         {
             string keyword = ConsoleInput.ReadText("Enter a property type: ");
-            IReadOnlyList<Property> matches = _manager.FindByType(keyword);
-            if (matches.Count == 0)
-                Console.WriteLine("No matching properties found.");
-            else
-                PropertyConsoleDisplay.Display(matches);
+            await BrowsePagedAsync(
+                $"Search results for '{keyword.Trim()}'",
+                page => _manager.FindByTypePagedAsync(keyword, page));
         }
 
-        private void BuyProperty()
+        private async Task BuyPropertyAsync()
         {
-            IReadOnlyList<Property> availableProperties = _manager.GetAvailable();
-            if (availableProperties.Count == 0)
+            bool hasAvailable = await BrowsePagedAsync(
+                "Buy a property",
+                page => _manager.GetAvailablePagedAsync(page));
+            if (!hasAvailable)
+                return;
+
+            Console.WriteLine();
+            string propertyName = ConsoleInput.ReadText("Enter the property name to buy (or press Enter to cancel): ").Trim();
+            if (string.IsNullOrEmpty(propertyName))
             {
-                Console.WriteLine("No available properties to buy right now.");
+                Console.WriteLine("Purchase cancelled.");
                 return;
             }
 
-            PropertyConsoleDisplay.Display(availableProperties);
-            Console.WriteLine();
-
-            string propertyName = ConsoleInput.ReadText("Enter the property name to buy: ").Trim();
-            IReadOnlyList<Property> matches = _manager.FindByExactName(propertyName);
+            IReadOnlyList<Property> matches = await _manager.FindByExactNameAsync(propertyName);
             if (matches.Count == 0)
                 throw new InvalidOperationException("No property with that name was found.");
 
             string propertyId = matches.Count > 1 ? SelectPropertyId(matches) : matches[0].Id;
-            _manager.BuyById(propertyId, _currentUser);
-            SaveChanges($"'{propertyName}' has been marked as sold.");
+            await _manager.BuyByIdAsync(propertyId, _currentUser);
+            Console.WriteLine($"'{propertyName}' has been marked as sold.");
         }
 
         private static string SelectPropertyId(IReadOnlyList<Property> matches)
@@ -298,32 +352,44 @@ namespace EstateFlow.src.ConsoleUI
             return ConsoleInput.ReadText("Property ID to buy: ").Trim();
         }
 
-        private void RestoreSoldProperty()
+        private async Task RestoreSoldPropertyAsync()
         {
-            IReadOnlyList<Property> soldProperties = _manager.GetSold();
-            if (soldProperties.Count == 0)
+            bool hasSold = await BrowsePagedAsync(
+                "Restore a sold property",
+                page => _manager.GetSoldPagedAsync(page));
+            if (!hasSold)
+                return;
+
+            Console.WriteLine();
+            string id = ConsoleInput.ReadText("Enter the sold property ID to restore (or press Enter to cancel): ").Trim();
+            if (string.IsNullOrEmpty(id))
             {
-                Console.WriteLine("No sold properties to restore.");
+                Console.WriteLine("Restore cancelled.");
                 return;
             }
 
-            PropertyConsoleDisplay.Display(soldProperties);
-            Console.WriteLine();
-
-            string id = ConsoleInput.ReadText("Enter the sold property ID to restore: ");
-            _manager.RestoreSoldProperty(id, _currentUser);
-            SaveChanges("Property is Available again.");
+            await _manager.RestoreSoldPropertyAsync(id, _currentUser);
+            Console.WriteLine("Property is Available again.");
         }
 
-        private void SaveChanges(string successMessage)
+        private async Task RemovePropertyAsync()
         {
-            if (_manager.SaveChanges())
+            bool hasProperties = await BrowsePagedAsync(
+                "Remove a property",
+                page => _manager.GetAllPagedAsync(page));
+            if (!hasProperties)
+                return;
+
+            Console.WriteLine();
+            string id = ConsoleInput.ReadText("Enter the property ID to remove (or press Enter to cancel): ").Trim();
+            if (string.IsNullOrEmpty(id))
             {
-                Console.WriteLine(successMessage);
+                Console.WriteLine("Removal cancelled.");
                 return;
             }
 
-            Console.WriteLine("The change is in memory but was not saved. It may be lost when the app closes.");
+            await _manager.RemoveAsync(id, _currentUser);
+            Console.WriteLine("Property was removed.");
         }
     }
 }
