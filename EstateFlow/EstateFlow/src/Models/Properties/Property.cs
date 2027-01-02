@@ -76,7 +76,12 @@ namespace EstateFlow.src.Models.Properties
         {
             IsDeleted = true;
         }
-
+        internal void SetDeveloper(Developer developer)
+        {
+            ArgumentNullException.ThrowIfNull(developer);
+            Developer = developer;
+            DeveloperId = developer.Id;
+        }
         internal void RestoreDeleted()
         {
             IsDeleted = false;
